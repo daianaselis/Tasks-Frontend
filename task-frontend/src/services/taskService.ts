@@ -39,3 +39,11 @@ export const deleteTask = async (id: number) => {
     throw new Error('Error eliminando tarea')
   }
 }
+
+export const toggleTask = async (id: number) => {
+  const response = await fetch(`http://127.0.0.1:8000/tasks/${id}`, {
+    method: 'PUT'
+  })
+
+  return response.json()
+}

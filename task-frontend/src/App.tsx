@@ -1,117 +1,104 @@
 import { useEffect, useState } from 'react'
-import TaskCard from './components/componentCard'
+import TaskCard from './components/taskCard'
 import type { Task } from './models/Task'
-import {
-  fetchTasks,
-  createTask,
-  deleteTask
-} from './services/taskService'
+import { fetchTasks, createTask, deleteTask, toggleTask } from './services/taskService'
 
 function App() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [title, setTitle] = useState('')
   const [loading, setLoading] = useState(true)
 
-  const loadTasks = async () => {
-    try {
-      setLoading(true)
-
-      const data = await fetchTasks()
-
-      setTasks(data)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(false)
-    }
+  const reload = async () => {
+    const data = await fetchTasks()
+    setTasks(data)
   }
 
-useEffect(() => {
-  const getTasks = async () => {
-    try {
-      setLoading(true)
-
-      const data = await fetchTasks()
-
-      setTasks(data)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    const init = async () => {
+      try { setLoading(true); await reload() }
+      catch (e) { console.error(e) }
+      finally { setLoading(false) }
     }
-  }
+    init()
+  }, [])
 
-  getTasks()
-}, [])
-
-  const handleCreateTask = async () => {
+  const handleCreate = async () => {
     if (!title.trim()) return
-
-    try {
-      await createTask(title)
-
-      setTitle('')
-
-      loadTasks()
-    } catch (error) {
-      console.error(error)
-    }
+    try { await createTask(title); setTitle(''); await reload() }
+    catch (e) { console.error(e) }
   }
 
-  const handleDeleteTask = async (id: number) => {
-    try {
-      await deleteTask(id)
-
-      loadTasks()
-    } catch (error) {
-      console.error(error)
-    }
+  const handleDelete = async (id: number) => {
+    try { await deleteTask(id); await reload() }
+    catch (e) { console.error(e) }
   }
+
+  const handleToggle = async (id: number) => {
+    try { await toggleTask(id); await reload() }
+    catch (e) { console.error(e) }
+  }
+
+  const pending = tasks.filter(t => !t.completed)
+  const completed = tasks.filter(t => t.completed)
 
   return (
-    <div
-      style={{
-        maxWidth: '600px',
-        margin: '0 auto',
-        padding: '20px'
-      }}
-    >
-      <h1>Tasks App 🚀</h1>
+    <div className="app-wrapper">
+      <div className="app-inner">
 
-      <div
-        style={{
-          display: 'flex',
-          gap: '10px',
-          marginBottom: '20px'
-        }}
-      >
-        <input
-          type='text'
-          placeholder='Nueva tarea'
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          style={{
-            flex: 1,
-            padding: '10px'
-          }}
-        />
+        <h1 className="app-title">mis cositas ✿</h1>
+        <p className="app-subtitle">
+          {pending.length} pendiente{pending.length !== 1 ? 's' : ''} · {completed.length} completada{completed.length !== 1 ? 's' : ''}
+        </p>
 
-        <button onClick={handleCreateTask}>
-          Crear
-        </button>
-      </div>
-
-      {loading ? (
-        <p>Cargando tareas...</p>
-      ) : (
-        tasks.map((task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            onDelete={handleDeleteTask}
+        <div className="input-row">
+          <input
+            className="task-input"
+            type="text"
+            placeholder="agregar tarea nueva..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
           />
-        ))
-      )}
+          <button className="add-btn" onClick={handleCreate}>+ agregar</button>
+        </div>
+
+        {loading ? (
+          <div className="spinner">
+            <div className="dot" /><div className="dot" /><div className="dot" />
+          </div>
+        ) : (
+          <>
+            {pending.length > 0 && (
+              <div>
+                <p className="section-label">pendientes</p>
+                <div className="task-list">
+                  {pending.map(task => (
+                    <TaskCard key={task.id} task={task} onDelete={handleDelete} onToggle={handleToggle} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {completed.length > 0 && (
+              <div>
+                <p className="section-label">completadas</p>
+                <div className="task-list">
+                  {completed.map(task => (
+                    <TaskCard key={task.id} task={task} onDelete={handleDelete} onToggle={handleToggle} />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {tasks.length === 0 && (
+              <div className="empty-state">
+                <span>🎀</span>
+                no hay tareas todavía
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   )
 }
